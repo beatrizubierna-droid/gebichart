@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
 from django.urls import reverse
@@ -148,3 +149,41 @@ class Ubicacion(models.Model):
 
     def get_absolute_url(self):
         return reverse('ubicacion_detail', kwargs={'pk': self.pk})
+
+
+class Movimiento(models.Model):
+    class Tipo(models.TextChoices):
+        TRASLADO = 'traslado', 'Traslado'
+        CESION = 'cesion', 'Cesión'
+        DEVOLUCION = 'devolucion', 'Devolución'
+        RESTAURACION = 'restauracion', 'Restauración'
+        ALMACENAMIENTO = 'almacenamiento', 'Almacenamiento'
+
+    obra = models.ForeignKey(Obra, on_delete=models.PROTECT, related_name='movimientos')
+    tipo = models.CharField('tipo de movimiento', max_length=20, choices=Tipo.choices)
+    fecha = models.DateField('fecha del movimiento')
+    origen = models.CharField('ubicación de origen', max_length=500)
+    destino = models.CharField('ubicación de destino', max_length=500)
+    espacio_origen = models.ForeignKey(
+        Ubicacion, on_delete=models.PROTECT, null=True, blank=True,
+        related_name='movimientos_salida', verbose_name='espacio de origen',
+    )
+    espacio_destino = models.ForeignKey(
+        Ubicacion, on_delete=models.PROTECT, null=True, blank=True,
+        related_name='movimientos_entrada', verbose_name='espacio de destino',
+    )
+    comentarios = models.TextField('comentarios / razón del movimiento', blank=True, max_length=10000)
+    registrado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name='registrado por', related_name='movimientos_registrados',
+    )
+    creado_en = models.DateTimeField('fecha de registro', auto_now_add=True)
+
+    class Meta:
+        ordering = ('-fecha', '-pk')
+        verbose_name = 'movimiento'
+        verbose_name_plural = 'movimientos'
+        default_permissions = ('add', 'view')
+
+    def __str__(self):
+        return f'{self.obra.codigo} · {self.get_tipo_display()} · {self.fecha}'

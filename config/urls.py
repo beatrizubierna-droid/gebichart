@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from gebichart import catalogo, reports, views
+from gebichart import catalogo, movimientos, reports, views
 
 admin.site.site_header = 'Administración de GEBICHART'
 admin.site.site_title = 'GEBICHART'
@@ -24,6 +24,9 @@ urlpatterns = [
          name='foto_file'),
     path('inventario/<int:obra_pk>/imagenes/<int:pk>/eliminar/', views.FotoDeleteView.as_view(),
          name='foto_delete'),
+    path('movimientos/', movimientos.MovimientoListView.as_view(), name='movimiento_list'),
+    path('inventario/<int:obra_pk>/movimientos/nuevo/',
+         movimientos.MovimientoCreateView.as_view(), name='movimiento_create'),
     path('ubicaciones/', catalogo.CatalogoListView.as_view(), name='catalogo'),
     path('ubicaciones/imprimir/', reports.CatalogoPrintView.as_view(), name='catalogo_print'),
     path('ubicaciones/espacios/<int:pk>/imprimir/', reports.UbicacionObrasPrintView.as_view(),

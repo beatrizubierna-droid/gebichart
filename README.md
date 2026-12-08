@@ -18,10 +18,11 @@ Python 3.12 o posterior, SQLite local para desarrollo e identidad GEBICHART 3.0.
   de las obras asignadas a cada espacio.
 - Listados imprimibles de obras, usuarios y ubicaciones, con los filtros aplicados
   y todos los resultados. Impresión o guardado en PDF desde el navegador.
-- Administración Django de obras, ubicaciones, usuarios y grupos.
+- Historial de movimientos por obra y listado general con búsqueda y filtro por tipo.
+- Administración Django de obras, ubicaciones, usuarios y grupos; consulta del historial.
 
 La ubicación actual puede vincularse al catálogo. El texto libre anterior se
-conserva como referencia. Movimientos, cesiones e informes son próximos módulos.
+conserva como referencia. Los movimientos permiten documentar también destinos externos.
 No se incluyen datos municipales ni conexiones MariaDB/Active Directory.
 
 ## Primera instalación
@@ -77,8 +78,8 @@ Con el superusuario, entra en `/admin/` y asigna grupos a cada usuario:
 
 | Grupo | Permisos en el inventario |
 | --- | --- |
-| Consulta inventario | Consultar obras y catálogo de ubicaciones |
-| Gestión inventario | Consultar, añadir y editar obras, edificios, plantas y ubicaciones |
+| Consulta inventario | Consultar obras, catálogo de ubicaciones y movimientos |
+| Gestión inventario | Consultar, añadir y editar obras y ubicaciones; consultar y registrar movimientos |
 
 `python manage.py crear_roles` es idempotente: prepara los grupos y no asigna
 usuarios. No concede permiso de borrado. Para usar el inventario no hace falta
@@ -182,8 +183,9 @@ Los códigos de edificio son únicos; los nombres de plantas no pueden repetirse
 dentro del mismo edificio, ni los nombres de espacios dentro de una planta.
 Al editar se pueden corregir etiquetas y descripciones, pero no cambiar el edificio
 de una planta existente ni la planta de un espacio existente. Para ubicar una obra
-en otro lugar, edita la ubicación del catálogo en su ficha. El historial de movimientos
-se incorporará en su propio módulo.
+en otro lugar, utiliza **Registrar movimiento** desde su ficha para documentar el cambio.
+La edición de la ficha sigue permitiendo corregir ubicaciones; esas correcciones no
+crean movimientos automáticamente.
 
 La base de datos protege de borrado los edificios con plantas, las plantas con
 espacios y los espacios con obras asignadas. Los grupos de consulta/gestión se
@@ -224,3 +226,55 @@ Actualiza con `git pull --ff-only` y reinicia mediante `bash scripts/dev.sh`.
 
 Las capturas `impresion-*` de `docs/screenshots/` utilizan únicamente registros
 ficticios de revisión. Los PDF utilizados en las pruebas no se incorporan al repositorio.
+
+
+## Movimientos de obras
+
+1. Abre una obra en el inventario y pulsa **Registrar movimiento** en su historial.
+2. Selecciona **Traslado**, **Cesión**, **Devolución**, **Restauración** o
+   **Almacenamiento**, e indica la fecha en que ocurrió.
+3. El origen se toma automáticamente de la ubicación actual. Si todavía no hay
+   ubicación, queda identificado como «Sin ubicación documentada».
+4. Elige un destino del catálogo **o** escribe uno externo, por ejemplo un taller
+   de restauración, museo o almacén. No se admiten ambos a la vez ni el mismo origen.
+5. Añade comentarios opcionales sobre el motivo: «Por orden de Alcaldía»,
+   «Atendiendo la solicitud de…», «Por traslado a exposición» o
+   «Por remodelación/reforma de la ubicación original».
+6. Guarda: el movimiento y la nueva ubicación se registran en una única transacción.
+
+La ficha muestra los diez últimos movimientos y enlaza al historial completo.
+**Movimientos** en el menú permite buscar por obra, origen, destino y comentarios,
+filtrar por tipo y consultar los resultados paginados. Cada movimiento conserva
+una copia del nombre completo de origen y destino, aunque después se renombren
+los espacios del catálogo. Internamente se guarda también quién lo registró y cuándo.
+
+Se registran movimientos ya realizados, sin fechas futuras y en orden cronológico
+por obra. Los movimientos del mismo día deben introducirse en su orden real;
+el último registrado será el primero del historial. No se gestionan reservas,
+cesiones pendientes ni devoluciones automáticas: una devolución es otro movimiento.
+Si la obra cambia mientras el formulario está abierto, es necesario recargarlo;
+un segundo envío del mismo formulario no duplica el registro.
+
+El historial no tiene edición ni borrado en la interfaz ni en administración.
+Los registros impiden borrar obras o espacios que forman parte de su historial.
+El borrado de una cuenta no borra los movimientos que registró.
+
+Para consultar hacen falta `view_obra` y `view_movimiento`. Para registrar,
+además `change_obra` y `add_movimiento`. `crear_roles` añade la consulta al grupo
+**Consulta inventario** y el registro al grupo **Gestión inventario**, conservando
+las pertenencias y sin conceder edición ni borrado del historial. Los grupos
+personalizados deben recibir los nuevos permisos de forma explícita.
+
+### Actualizar el Codespace conservando datos
+
+Guarda una copia de `db.sqlite3` y `media/` y detén el servidor con Ctrl+C.
+Después de integrar la PR, con el repositorio en `main` y sin cambios pendientes:
+
+```bash
+git pull --ff-only
+bash scripts/dev.sh
+```
+
+El script aplica la migración `0004_movimiento` y actualiza los permisos. La migración
+crea la tabla del historial; no modifica ni elimina obras, fotos, ubicaciones,
+usuarios ni grupos existentes. No inventa movimientos para los datos anteriores.

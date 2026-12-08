@@ -1,0 +1,9 @@
+{% if perms.gebichart.view_movimiento %}
+<section id="movimientos" aria-labelledby="movimientos-title">
+<div class="page-heading"><h2 id="movimientos-title">Historial de movimientos</h2>{% if perms.gebichart.add_movimiento and perms.gebichart.change_obra %}<a class="gch-button gch-button--primary" href="{% url 'movimiento_create' obra.pk %}">Registrar movimiento</a>{% endif %}</div>
+{% with movimientos=obra.movimientos.all|slice:':10' %}
+{% if movimientos %}{% include 'gebichart/_movimientos_table.html' %}<p><a href="{% url 'movimiento_list' %}?obra={{ obra.pk }}">Consultar todo el historial de esta obra</a></p>
+{% else %}<p>Todavía no hay movimientos registrados para esta obra.</p>{% endif %}
+{% endwith %}
+</section>
+{% endif %}

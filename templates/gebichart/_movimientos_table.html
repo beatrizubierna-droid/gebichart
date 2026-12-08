@@ -1,0 +1,6 @@
+<div class="table-scroll" role="region" aria-label="Historial de movimientos" tabindex="0">
+<table class="gch-table inventory-table">
+<caption class="visually-hidden">Movimientos de obras, del más reciente al más antiguo</caption>
+<thead><tr><th scope="col">Fecha</th><th scope="col">Obra</th><th scope="col">Tipo</th><th scope="col">Ubicación de origen</th><th scope="col">Ubicación de destino</th><th scope="col">Comentarios / razón</th></tr></thead>
+<tbody>{% for movimiento in movimientos %}<tr><td>{{ movimiento.fecha|date:'d/m/Y' }}</td><td><a href="{{ movimiento.obra.get_absolute_url }}#movimientos">{{ movimiento.obra.codigo }}</a><span class="table-secondary">{{ movimiento.obra.titulo }}</span></td><td>{{ movimiento.get_tipo_display }}</td><td>{{ movimiento.origen }}</td><td>{{ movimiento.destino }}</td><td>{{ movimiento.comentarios|default:'Sin comentarios'|linebreaksbr }}</td></tr>{% endfor %}</tbody>
+</table></div>
