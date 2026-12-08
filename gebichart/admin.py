@@ -59,7 +59,13 @@ class MovimientoAdmin(admin.ModelAdmin):
     readonly_fields = (
         'obra', 'tipo', 'fecha', 'origen', 'destino', 'espacio_origen',
         'espacio_destino', 'comentarios', 'registrado_por', 'creado_en',
+        'fecha_revision', 'revisado_en', 'revisado_por', 'actualizado_en', 'abrir_movimiento',
     )
+
+    @admin.display(description='Edición y documentos')
+    def abrir_movimiento(self, obj):
+        return format_html('<a href="{}">Abrir movimiento y gestionar su revisión</a>',
+                           obj.get_absolute_url())
 
     def has_add_permission(self, request):
         return False

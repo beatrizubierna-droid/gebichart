@@ -5,18 +5,25 @@ from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from .forms import GaleriaForm, ObraConFotosForm
 from .gallery import gallery_transaction, guardar_fotos
-from .models import Edificio, FotoObra, Obra, Ubicacion
+from .models import Edificio, FotoObra, Movimiento, Obra, Ubicacion
 
 
 @login_required
 def home(request):
     total = Obra.objects.count() if request.user.has_perm('gebichart.view_obra') else None
-    return render(request, 'gebichart/home.html', {'total_obras': total})
+    context = {'total_obras': total}
+    if request.user.has_perms(('gebichart.view_obra', 'gebichart.view_movimiento')):
+        avisos = Movimiento.objects.filter(
+            fecha_revision__lt=timezone.localdate(), revisado_en__isnull=True,
+        ).select_related('obra').order_by('fecha_revision', 'pk')
+        context.update(avisos_revision=avisos[:10], total_avisos=avisos.count())
+    return render(request, 'gebichart/home.html', context)
 
 
 class InventarioAccessMixin(LoginRequiredMixin, PermissionRequiredMixin):

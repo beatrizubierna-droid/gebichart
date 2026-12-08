@@ -178,12 +178,69 @@ class Movimiento(models.Model):
         verbose_name='registrado por', related_name='movimientos_registrados',
     )
     creado_en = models.DateTimeField('fecha de registro', auto_now_add=True)
+    actualizado_en = models.DateTimeField('última modificación', auto_now=True)
+    fecha_revision = models.DateField('fecha de revisión', null=True, blank=True, db_index=True)
+    revisado_en = models.DateTimeField('revisión realizada el', null=True, blank=True)
+    revisado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='movimientos_revisados', verbose_name='revisado por',
+    )
 
     class Meta:
         ordering = ('-fecha', '-pk')
         verbose_name = 'movimiento'
         verbose_name_plural = 'movimientos'
-        default_permissions = ('add', 'view')
+        default_permissions = ('add', 'view', 'change')
 
     def __str__(self):
         return f'{self.obra.codigo} · {self.get_tipo_display()} · {self.fecha}'
+
+
+    def get_absolute_url(self):
+        return reverse('movimiento_detail', kwargs={'pk': self.pk})
+
+    @property
+    def revision_vencida(self):
+        from django.utils import timezone
+        return bool(self.fecha_revision and not self.revisado_en
+                    and self.fecha_revision < timezone.localdate())
+
+
+def documento_movimiento_path(instance, filename):
+    from pathlib import Path
+    from uuid import uuid4
+    return f'movimientos/{instance.movimiento_id}/{uuid4().hex}{Path(filename).suffix.lower()}'
+
+
+class DocumentoMovimiento(models.Model):
+    movimiento = models.ForeignKey(Movimiento, on_delete=models.PROTECT, related_name='documentos')
+    archivo = models.FileField('archivo', upload_to=documento_movimiento_path, max_length=200)
+    nombre = models.CharField('nombre del archivo', max_length=255)
+    subido_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True, related_name='+')
+    creado_en = models.DateTimeField('fecha de subida', auto_now_add=True)
+
+    class Meta:
+        ordering = ('creado_en', 'pk')
+        default_permissions = ()
+        verbose_name = 'documento de movimiento'
+        verbose_name_plural = 'documentos de movimientos'
+
+    def get_absolute_url(self):
+        return reverse('movimiento_documento', kwargs={'movimiento_pk': self.movimiento_id,
+                                                      'pk': self.pk})
+
+
+class CambioMovimiento(models.Model):
+    movimiento = models.ForeignKey(Movimiento, on_delete=models.PROTECT, related_name='cambios')
+    anterior = models.JSONField('datos anteriores')
+    posterior = models.JSONField('datos guardados')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                               null=True, blank=True, related_name='+')
+    creado_en = models.DateTimeField('fecha de modificación', auto_now_add=True)
+
+    class Meta:
+        ordering = ('-creado_en', '-pk')
+        default_permissions = ()
+        verbose_name = 'cambio de movimiento'
+        verbose_name_plural = 'cambios de movimientos'

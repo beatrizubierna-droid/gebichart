@@ -214,5 +214,5 @@ class MovimientoTests(TestCase):
         self.assertTrue(self.lector.has_perm('gebichart.view_movimiento'))
         self.assertFalse(self.lector.has_perm('gebichart.add_movimiento'))
         self.assertTrue(self.editor.has_perm('gebichart.add_movimiento'))
-        self.assertFalse(self.editor.has_perm('gebichart.change_movimiento'))
+        self.assertTrue(self.editor.has_perm('gebichart.change_movimiento'))
         self.assertFalse(self.editor.has_perm('gebichart.delete_movimiento'))

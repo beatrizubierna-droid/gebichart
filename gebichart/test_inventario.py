@@ -198,7 +198,7 @@ class InventarioTests(TestCase):
         call_command('crear_roles', stdout=StringIO())
         call_command('crear_roles', stdout=StringIO())
         self.assertEqual(Group.objects.get(name='Consulta inventario').permissions.count(), 5)
-        self.assertEqual(Group.objects.get(name='Gestión inventario').permissions.count(), 14)
+        self.assertEqual(Group.objects.get(name='Gestión inventario').permissions.count(), 15)
         self.assertFalse(self.sin_acceso.groups.exists())
         self.assertFalse(self.editor.has_perm('gebichart.delete_obra'))
 

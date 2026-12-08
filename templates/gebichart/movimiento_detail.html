@@ -1,0 +1,30 @@
+{% extends 'gebichart/workspace.html' %}
+{% block title %}Movimiento · {{ movimiento.obra.codigo }} · GEBICHART{% endblock %}
+{% block workspace_content %}
+<a class="back-link" href="{{ movimiento.obra.get_absolute_url }}#movimientos">← Volver a la obra</a>
+<p class="eyebrow">MOVIMIENTOS / {{ movimiento.obra.codigo }}</p>
+<div class="page-heading"><div><h1>{{ movimiento.get_tipo_display }}</h1><p class="intro">{{ movimiento.obra.titulo }} · {{ movimiento.fecha|date:'d/m/Y' }}</p></div>{% if perms.gebichart.change_movimiento and perms.gebichart.change_obra %}<a class="gch-button gch-button--primary" href="{% url 'movimiento_update' movimiento.pk %}">Editar y adjuntar documentos</a>{% endif %}</div>
+<section class="gch-card"><h2>Datos del movimiento</h2><dl>
+<dt>Fecha del movimiento</dt><dd>{{ movimiento.fecha|date:'d/m/Y' }}</dd>
+<dt>Ubicación de origen</dt><dd>{{ movimiento.origen }}</dd>
+<dt>Ubicación de destino</dt><dd>{{ movimiento.destino }}</dd>
+<dt>Comentarios / razón del movimiento</dt><dd>{{ movimiento.comentarios|default:'Sin comentarios'|linebreaksbr }}</dd>
+<dt>Registrado por</dt><dd>{{ movimiento.registrado_por|default:'Cuenta no disponible' }} · {{ movimiento.creado_en|date:'d/m/Y H:i' }}</dd>
+</dl></section>
+<section class="gch-card" aria-labelledby="revision-title"><h2 id="revision-title">Control de revisión</h2>
+{% if movimiento.fecha_revision %}<p>Fecha de revisión: <strong>{{ movimiento.fecha_revision|date:'d/m/Y' }}</strong>.</p>
+{% if movimiento.revisado_en %}<p>Revisión realizada el {{ movimiento.revisado_en|date:'d/m/Y H:i' }} por {{ movimiento.revisado_por|default:'Cuenta no disponible' }}.</p>
+{% else %}<p>{% if movimiento.revision_vencida %}<strong>Revisión vencida.</strong>{% else %}Revisión pendiente.{% endif %}</p>
+{% if perms.gebichart.change_movimiento and perms.gebichart.change_obra %}<form method="post" action="{% url 'movimiento_revisar' movimiento.pk %}">{% csrf_token %}<input type="hidden" name="estado" value="{{ version }}"><button class="gch-button gch-button--primary" type="submit">Marcar revisión como realizada</button></form>{% endif %}
+{% endif %}
+{% else %}<p>Sin fecha de revisión. Puedes añadirla al editar el movimiento.</p>{% endif %}
+<p>Completar una revisión no registra una devolución ni cambia la ubicación de la obra.</p>
+</section>
+<section id="documentos" class="gch-card" aria-labelledby="documentos-title"><h2 id="documentos-title">Documentos relacionados</h2>
+<ul>{% for documento in movimiento.documentos.all %}<li><a href="{{ documento.get_absolute_url }}">Descargar {{ documento.nombre }}</a> · {{ documento.creado_en|date:'d/m/Y H:i' }}</li>{% empty %}<li>Todavía no hay documentos adjuntos.</li>{% endfor %}</ul>
+</section>
+<section class="gch-card"><h2>Historial de cambios</h2>
+{% for cambio in cambios %}<details><summary>{{ cambio.creado_en|date:'d/m/Y H:i' }} · {{ cambio.usuario|default:'Cuenta no disponible' }}</summary><ul>{% for etiqueta, antes, despues in cambio.diferencias %}<li><strong>{{ etiqueta }}</strong>: {{ antes|default_if_none:'Sin dato' }} → {{ despues|default_if_none:'Sin dato' }}</li>{% empty %}<li>Guardado sin cambios en los datos del movimiento.</li>{% endfor %}</ul></details>{% empty %}<p>No se han realizado modificaciones.</p>{% endfor %}
+<p>Se muestran hasta las 20 modificaciones más recientes.</p>
+</section>
+{% endblock %}

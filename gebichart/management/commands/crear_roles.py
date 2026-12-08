@@ -10,8 +10,7 @@ class Command(BaseCommand):
         roles = {
             'Consulta inventario': [f'view_{model}' for model in modelos],
             'Gestión inventario': [f'{action}_{model}' for model in modelos
-                                  for action in ('view', 'add', 'change')
-                                  if model != 'movimiento' or action != 'change'],
+                                  for action in ('view', 'add', 'change')],
         }
         for nombre, codigos in roles.items():
             permissions = Permission.objects.filter(

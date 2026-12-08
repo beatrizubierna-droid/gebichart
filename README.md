@@ -255,14 +255,17 @@ cesiones pendientes ni devoluciones automáticas: una devolución es otro movimi
 Si la obra cambia mientras el formulario está abierto, es necesario recargarlo;
 un segundo envío del mismo formulario no duplica el registro.
 
-El historial no tiene edición ni borrado en la interfaz ni en administración.
+Los movimientos pueden editarse desde su registro, conservando quién cambió los datos,
+cuándo y los valores anteriores y posteriores. No se ofrece borrado del historial.
+La administración mantiene una consulta de solo lectura y enlaza al registro para editarlo.
 Los registros impiden borrar obras o espacios que forman parte de su historial.
 El borrado de una cuenta no borra los movimientos que registró.
 
 Para consultar hacen falta `view_obra` y `view_movimiento`. Para registrar,
 además `change_obra` y `add_movimiento`. `crear_roles` añade la consulta al grupo
 **Consulta inventario** y el registro al grupo **Gestión inventario**, conservando
-las pertenencias y sin conceder edición ni borrado del historial. Los grupos
+las pertenencias y sin conceder borrado. El grupo de gestión recibe también
+`change_movimiento` para editar, adjuntar documentos y completar revisiones. Los grupos
 personalizados deben recibir los nuevos permisos de forma explícita.
 
 ### Actualizar el Codespace conservando datos
@@ -278,3 +281,59 @@ bash scripts/dev.sh
 El script aplica la migración `0004_movimiento` y actualiza los permisos. La migración
 crea la tabla del historial; no modifica ni elimina obras, fotos, ubicaciones,
 usuarios ni grupos existentes. No inventa movimientos para los datos anteriores.
+
+
+### Edición, documentos y revisiones
+
+Abre **Movimientos → Ver movimiento → Editar y adjuntar documentos**. Se pueden
+corregir tipo, fecha, origen, destino y comentarios, añadir una fecha de revisión
+opcional y adjuntar documentos. También pueden adjuntarse documentos al registrar
+el movimiento. La obra a la que pertenece y la autoría/fecha de registro se conservan.
+
+La fecha de movimiento debe respetar el orden del historial y no ser futura. Corregir
+un registro histórico no cambia los posteriores ni desplaza la obra de su ubicación
+actual. Si se corrige el destino del último movimiento, la ubicación actual se
+actualiza junto con la corrección, siempre que todavía corresponda a ese movimiento.
+Si la ubicación actual se corrigió por otra vía, se requiere registrar un movimiento
+nuevo para cambiar el destino. Un cambio de etiqueta en el catálogo no reescribe los
+nombres históricos al guardar comentarios. Un formulario obsoleto no sobrescribe
+una edición más reciente. El detalle muestra las 20 modificaciones más recientes
+con sus diferencias; todas se conservan en la base de datos.
+
+**Documentos:** PDF, correos exportados como EML o MSG y fotos JPG/JPEG, PNG o WebP.
+Para adjuntar un correo, guárdalo desde tu cliente de correo y selecciona su archivo;
+no se necesita conectar ninguna cuenta de correo. Hasta 10 archivos por envío,
+20 MB por archivo y 50 MB en conjunto; las fotos tienen un máximo de 40 megapíxeles.
+Se comprueban extensión y contenido básico (las imágenes se verifican con Pillow).
+No se ejecutan ni previsualizan documentos. Cada adjunto se descarga por una ruta
+privada con comprobación de permisos; se conserva el nombre original para la descarga
+y se utiliza un nombre aleatorio en almacenamiento. Los archivos existentes se
+conservan al editar. No se ofrece borrado de adjuntos en esta versión.
+Un fallo al guardar los adjuntos revierte la operación y limpia los archivos escritos.
+
+**Fecha de revisión:** sirve para el vencimiento de un préstamo, una fecha prevista
+de restauración u otro seguimiento. Es independiente de la fecha del movimiento,
+puede ser futura y no puede preceder al movimiento. No altera la ubicación ni crea
+una devolución automáticamente. Los movimientos antiguos empiezan sin fecha de revisión.
+
+En **Inicio → Avisos de revisión de movimientos** aparecen las revisiones pendientes
+cuya fecha es anterior al día actual de Madrid, ordenadas por la más antigua. La fecha
+de hoy todavía no se considera vencida. Se muestran diez avisos y un enlace al listado
+completo filtrado. Los avisos se calculan cada vez que se abre la página, sin tareas
+programadas ni envíos de correo. No se ocultan por el mero hecho de registrar un
+movimiento posterior: cada revisión pendiente debe resolverse expresamente.
+
+En el detalle, **Marcar revisión como realizada** guarda quién la realizó y cuándo y
+retira el aviso de Inicio. En edición se puede desmarcar **Revisión realizada** para
+reabrirla. Cambiar la fecha de revisión también la vuelve a dejar pendiente; borrar
+la fecha elimina el seguimiento si se desmarca la revisión realizada. La documentación
+adjunta y el historial de cambios se conservan.
+
+La consulta de registros, adjuntos y avisos exige `view_obra` + `view_movimiento`.
+La edición, subida de adjuntos a registros existentes y revisión exigen además
+`change_obra` + `change_movimiento`. Los lectores pueden consultar avisos y descargar
+los adjuntos, pero no modificarlos ni completar revisiones. El script de arranque
+aplica también la migración `0005` y actualiza los permisos del grupo de gestión sin
+cambiar sus miembros. La migración añade campos y tablas conservando todos los datos.
+Las copias de seguridad deben seguir incluyendo **db.sqlite3 y media/**; esta última
+contiene ahora también los documentos de movimientos.
