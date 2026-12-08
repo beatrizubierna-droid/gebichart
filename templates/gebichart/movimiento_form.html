@@ -1,0 +1,16 @@
+{% extends 'gebichart/workspace.html' %}
+{% block title %}Registrar movimiento · {{ obra.codigo }} · GEBICHART{% endblock %}
+{% block workspace_content %}
+<a class="back-link" href="{{ obra.get_absolute_url }}#movimientos">← Volver a la obra</a>
+<p class="eyebrow">MOVIMIENTOS / {{ obra.codigo }}</p>
+<h1>Registrar movimiento</h1>
+<p class="intro">{{ obra.titulo }}. Los campos marcados con * son obligatorios.</p>
+<section class="gch-card"><h2>Ubicación de origen</h2><p>{{ obra.ubicacion_actual|default:'Sin ubicación documentada' }}</p><p>El origen se toma de la ficha actual. Al guardar, el destino pasará a ser la ubicación actual de la obra.</p></section>
+<form method="post" enctype="multipart/form-data" class="gch-card obra-form">{% csrf_token %}
+{% if form.errors %}<div class="error" role="alert"><strong>No se ha registrado el movimiento.</strong>{{ form.non_field_errors }}<ul>{% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}</ul></div>{% endif %}
+{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+<div class="form-grid">{% for field in form.visible_fields %}<div class="form-field{% if field.name == 'comentarios' %} form-field-wide{% endif %}"><label class="gch-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% if field.help_text %}<p class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}{{ field.errors }}</div>{% endfor %}</div>
+<p>Registra movimientos ya realizados, en orden cronológico. Si hay varios en un día, introdúcelos en el orden en que ocurrieron. El historial conserva las ubicaciones tal como se registraron.</p>
+<div class="form-actions"><button class="gch-button gch-button--primary" type="submit">Registrar movimiento y actualizar ubicación</button><a class="gch-button gch-button--secondary" href="{{ obra.get_absolute_url }}">Cancelar</a></div>
+</form>
+{% endblock %}

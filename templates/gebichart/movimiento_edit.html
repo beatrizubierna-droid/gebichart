@@ -1,0 +1,14 @@
+{% extends 'gebichart/workspace.html' %}
+{% block title %}Editar movimiento · {{ movimiento.obra.codigo }} · GEBICHART{% endblock %}
+{% block workspace_content %}
+<a class="back-link" href="{{ movimiento.get_absolute_url }}">← Volver al movimiento</a>
+<p class="eyebrow">MOVIMIENTOS / {{ movimiento.obra.codigo }}</p><h1>Editar movimiento</h1>
+<p class="intro">{{ movimiento.obra.titulo }}. Los campos marcados con * son obligatorios.</p>
+<p>Se conservará un registro de los cambios. Corregir un movimiento anterior no modifica los posteriores. Si corriges el destino del último movimiento, también se actualizará la ubicación actual, siempre que siga correspondiendo a ese movimiento.</p>
+<form method="post" enctype="multipart/form-data" class="gch-card obra-form">{% csrf_token %}
+{% if form.errors %}<div class="error" role="alert"><strong>No se han guardado los cambios.</strong>{{ form.non_field_errors }}<ul>{% for field in form %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}</ul></div>{% endif %}
+{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+<div class="form-grid">{% for field in form.visible_fields %}<div class="form-field{% if field.name == 'comentarios' or field.name == 'documentos' %} form-field-wide{% endif %}"><label class="gch-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% if field.help_text %}<p class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}{{ field.errors }}</div>{% endfor %}</div>
+<div class="form-actions"><button class="gch-button gch-button--primary" type="submit">Guardar cambios y adjuntos</button><a class="gch-button gch-button--secondary" href="{{ movimiento.get_absolute_url }}">Cancelar</a></div>
+</form>
+{% endblock %}

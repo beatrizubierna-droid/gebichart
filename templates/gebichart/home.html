@@ -15,10 +15,22 @@
   </div>
   <img src="{% static 'gebichart/graphics/hero-abstract.svg' %}" alt="" class="hero-art">
 </section>
+{% if perms.gebichart.view_obra and perms.gebichart.view_movimiento %}
+<section class="gch-card" aria-labelledby="avisos-title">
+<h2 id="avisos-title">Avisos de revisión de movimientos</h2>
+{% if total_avisos %}<p role="status">{{ total_avisos }} revisión{{ total_avisos|pluralize:'es' }} vencida{{ total_avisos|pluralize:'s' }} pendiente{{ total_avisos|pluralize:'s' }}.</p>
+<p>Préstamos, restauraciones u otros movimientos cuya fecha de revisión ya ha pasado.</p>
+<div class="table-scroll" role="region" aria-label="Revisiones vencidas" tabindex="0"><table class="gch-table"><thead><tr><th scope="col">Revisar antes del</th><th scope="col">Obra</th><th scope="col">Tipo</th><th scope="col">Destino</th><th scope="col">Acción</th></tr></thead><tbody>
+{% for movimiento in avisos_revision %}<tr><td>{{ movimiento.fecha_revision|date:'d/m/Y' }}</td><td>{{ movimiento.obra.codigo }} · {{ movimiento.obra.titulo }}</td><td>{{ movimiento.get_tipo_display }}</td><td>{{ movimiento.destino }}</td><td><a href="{{ movimiento.get_absolute_url }}">Revisar movimiento</a></td></tr>{% endfor %}
+</tbody></table></div>
+<p><a href="{% url 'movimiento_list' %}?revision=vencida">Consultar todas las revisiones vencidas</a></p>
+{% else %}<p>No hay revisiones vencidas pendientes.</p>{% endif %}
+</section>
+{% endif %}
 <h2 class="section-title">La base de tu colección</h2>
 <div class="feature-grid">
   <section class="gch-card"><img class="feature-icon" src="{% static 'gebichart/icons/inventario.svg' %}" alt=""><h3>Inventario</h3><p>Identificación, descripción y documentación de cada obra.</p>{% if perms.gebichart.view_obra %}<a href="{% url 'obra_list' %}">Consultar obras</a>{% else %}<span class="planned">Requiere permiso de consulta</span>{% endif %}</section>
   <section class="gch-card"><img class="feature-icon" src="{% static 'gebichart/icons/ubicaciones.svg' %}" alt=""><h3>Ubicaciones</h3><p>Organiza edificios, plantas y espacios y consulta las obras que albergan.</p>{% if perms.gebichart.view_edificio and perms.gebichart.view_planta and perms.gebichart.view_ubicacion %}<a href="{% url 'catalogo' %}">Consultar ubicaciones</a>{% else %}<span class="planned">Requiere permiso de consulta del catálogo</span>{% endif %}</section>
-  <section class="gch-card"><img class="feature-icon" src="{% static 'gebichart/icons/movimientos.svg' %}" alt=""><h3>Movimientos</h3><p>Seguimiento de traslados, cesiones y devoluciones.</p><span class="planned">Pendiente de desarrollar</span></section>
+  <section class="gch-card"><img class="feature-icon" src="{% static 'gebichart/icons/movimientos.svg' %}" alt=""><h3>Movimientos</h3><p>Seguimiento de traslados, cesiones, devoluciones, restauraciones y almacenamiento.</p>{% if perms.gebichart.view_obra and perms.gebichart.view_movimiento %}<a href="{% url 'movimiento_list' %}">Consultar movimientos</a>{% else %}<span class="planned">Requiere permiso de consulta de movimientos</span>{% endif %}</section>
 </div>
 {% endblock %}

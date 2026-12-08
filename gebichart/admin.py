@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.utils.html import format_html
 
 from .forms import EdificioForm, ObraForm, PlantaForm, UbicacionForm
-from .models import Edificio, Obra, Planta, Ubicacion
+from .models import Edificio, Movimiento, Obra, Planta, Ubicacion
 
 
 @admin.register(Obra)
@@ -45,3 +45,33 @@ class UbicacionAdmin(admin.ModelAdmin):
     list_display = ('nombre', 'planta')
     list_filter = ('planta__edificio',)
     list_select_related = ('planta__edificio',)
+
+
+# El historial solo se registra desde la ficha, junto con el cambio de ubicación.
+
+
+@admin.register(Movimiento)
+class MovimientoAdmin(admin.ModelAdmin):
+    list_display = ('obra', 'tipo', 'fecha', 'origen', 'destino', 'registrado_por')
+    list_filter = ('tipo', 'fecha')
+    search_fields = ('obra__codigo', 'obra__titulo', 'origen', 'destino', 'comentarios')
+    list_select_related = ('obra', 'registrado_por')
+    readonly_fields = (
+        'obra', 'tipo', 'fecha', 'origen', 'destino', 'espacio_origen',
+        'espacio_destino', 'comentarios', 'registrado_por', 'creado_en',
+        'fecha_revision', 'revisado_en', 'revisado_por', 'actualizado_en', 'abrir_movimiento',
+    )
+
+    @admin.display(description='Edición y documentos')
+    def abrir_movimiento(self, obj):
+        return format_html('<a href="{}">Abrir movimiento y gestionar su revisión</a>',
+                           obj.get_absolute_url())
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

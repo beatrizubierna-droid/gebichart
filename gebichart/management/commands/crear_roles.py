@@ -6,7 +6,7 @@ class Command(BaseCommand):
     help = 'Crea grupos de consulta y gestión del inventario, sin asignar usuarios.'
 
     def handle(self, *args, **options):
-        modelos = ('obra', 'edificio', 'planta', 'ubicacion')
+        modelos = ('obra', 'edificio', 'planta', 'ubicacion', 'movimiento')
         roles = {
             'Consulta inventario': [f'view_{model}' for model in modelos],
             'Gestión inventario': [f'{action}_{model}' for model in modelos

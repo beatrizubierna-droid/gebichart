@@ -18,10 +18,11 @@ Python 3.12 o posterior, SQLite local para desarrollo e identidad GEBICHART 3.0.
   de las obras asignadas a cada espacio.
 - Listados imprimibles de obras, usuarios y ubicaciones, con los filtros aplicados
   y todos los resultados. Impresión o guardado en PDF desde el navegador.
-- Administración Django de obras, ubicaciones, usuarios y grupos.
+- Historial de movimientos por obra y listado general con búsqueda y filtro por tipo.
+- Administración Django de obras, ubicaciones, usuarios y grupos; consulta del historial.
 
 La ubicación actual puede vincularse al catálogo. El texto libre anterior se
-conserva como referencia. Movimientos, cesiones e informes son próximos módulos.
+conserva como referencia. Los movimientos permiten documentar también destinos externos.
 No se incluyen datos municipales ni conexiones MariaDB/Active Directory.
 
 ## Primera instalación
@@ -77,8 +78,8 @@ Con el superusuario, entra en `/admin/` y asigna grupos a cada usuario:
 
 | Grupo | Permisos en el inventario |
 | --- | --- |
-| Consulta inventario | Consultar obras y catálogo de ubicaciones |
-| Gestión inventario | Consultar, añadir y editar obras, edificios, plantas y ubicaciones |
+| Consulta inventario | Consultar obras, catálogo de ubicaciones y movimientos |
+| Gestión inventario | Consultar, añadir y editar obras y ubicaciones; consultar y registrar movimientos |
 
 `python manage.py crear_roles` es idempotente: prepara los grupos y no asigna
 usuarios. No concede permiso de borrado. Para usar el inventario no hace falta
@@ -182,8 +183,9 @@ Los códigos de edificio son únicos; los nombres de plantas no pueden repetirse
 dentro del mismo edificio, ni los nombres de espacios dentro de una planta.
 Al editar se pueden corregir etiquetas y descripciones, pero no cambiar el edificio
 de una planta existente ni la planta de un espacio existente. Para ubicar una obra
-en otro lugar, edita la ubicación del catálogo en su ficha. El historial de movimientos
-se incorporará en su propio módulo.
+en otro lugar, utiliza **Registrar movimiento** desde su ficha para documentar el cambio.
+La edición de la ficha sigue permitiendo corregir ubicaciones; esas correcciones no
+crean movimientos automáticamente.
 
 La base de datos protege de borrado los edificios con plantas, las plantas con
 espacios y los espacios con obras asignadas. Los grupos de consulta/gestión se
@@ -224,3 +226,114 @@ Actualiza con `git pull --ff-only` y reinicia mediante `bash scripts/dev.sh`.
 
 Las capturas `impresion-*` de `docs/screenshots/` utilizan únicamente registros
 ficticios de revisión. Los PDF utilizados en las pruebas no se incorporan al repositorio.
+
+
+## Movimientos de obras
+
+1. Abre una obra en el inventario y pulsa **Registrar movimiento** en su historial.
+2. Selecciona **Traslado**, **Cesión**, **Devolución**, **Restauración** o
+   **Almacenamiento**, e indica la fecha en que ocurrió.
+3. El origen se toma automáticamente de la ubicación actual. Si todavía no hay
+   ubicación, queda identificado como «Sin ubicación documentada».
+4. Elige un destino del catálogo **o** escribe uno externo, por ejemplo un taller
+   de restauración, museo o almacén. No se admiten ambos a la vez ni el mismo origen.
+5. Añade comentarios opcionales sobre el motivo: «Por orden de Alcaldía»,
+   «Atendiendo la solicitud de…», «Por traslado a exposición» o
+   «Por remodelación/reforma de la ubicación original».
+6. Guarda: el movimiento y la nueva ubicación se registran en una única transacción.
+
+La ficha muestra los diez últimos movimientos y enlaza al historial completo.
+**Movimientos** en el menú permite buscar por obra, origen, destino y comentarios,
+filtrar por tipo y consultar los resultados paginados. Cada movimiento conserva
+una copia del nombre completo de origen y destino, aunque después se renombren
+los espacios del catálogo. Internamente se guarda también quién lo registró y cuándo.
+
+Se registran movimientos ya realizados, sin fechas futuras y en orden cronológico
+por obra. Los movimientos del mismo día deben introducirse en su orden real;
+el último registrado será el primero del historial. No se gestionan reservas,
+cesiones pendientes ni devoluciones automáticas: una devolución es otro movimiento.
+Si la obra cambia mientras el formulario está abierto, es necesario recargarlo;
+un segundo envío del mismo formulario no duplica el registro.
+
+Los movimientos pueden editarse desde su registro, conservando quién cambió los datos,
+cuándo y los valores anteriores y posteriores. No se ofrece borrado del historial.
+La administración mantiene una consulta de solo lectura y enlaza al registro para editarlo.
+Los registros impiden borrar obras o espacios que forman parte de su historial.
+El borrado de una cuenta no borra los movimientos que registró.
+
+Para consultar hacen falta `view_obra` y `view_movimiento`. Para registrar,
+además `change_obra` y `add_movimiento`. `crear_roles` añade la consulta al grupo
+**Consulta inventario** y el registro al grupo **Gestión inventario**, conservando
+las pertenencias y sin conceder borrado. El grupo de gestión recibe también
+`change_movimiento` para editar, adjuntar documentos y completar revisiones. Los grupos
+personalizados deben recibir los nuevos permisos de forma explícita.
+
+### Actualizar el Codespace conservando datos
+
+Guarda una copia de `db.sqlite3` y `media/` y detén el servidor con Ctrl+C.
+Después de integrar la PR, con el repositorio en `main` y sin cambios pendientes:
+
+```bash
+git pull --ff-only
+bash scripts/dev.sh
+```
+
+El script aplica la migración `0004_movimiento` y actualiza los permisos. La migración
+crea la tabla del historial; no modifica ni elimina obras, fotos, ubicaciones,
+usuarios ni grupos existentes. No inventa movimientos para los datos anteriores.
+
+
+### Edición, documentos y revisiones
+
+Abre **Movimientos → Ver movimiento → Editar y adjuntar documentos**. Se pueden
+corregir tipo, fecha, origen, destino y comentarios, añadir una fecha de revisión
+opcional y adjuntar documentos. También pueden adjuntarse documentos al registrar
+el movimiento. La obra a la que pertenece y la autoría/fecha de registro se conservan.
+
+La fecha de movimiento debe respetar el orden del historial y no ser futura. Corregir
+un registro histórico no cambia los posteriores ni desplaza la obra de su ubicación
+actual. Si se corrige el destino del último movimiento, la ubicación actual se
+actualiza junto con la corrección, siempre que todavía corresponda a ese movimiento.
+Si la ubicación actual se corrigió por otra vía, se requiere registrar un movimiento
+nuevo para cambiar el destino. Un cambio de etiqueta en el catálogo no reescribe los
+nombres históricos al guardar comentarios. Un formulario obsoleto no sobrescribe
+una edición más reciente. El detalle muestra las 20 modificaciones más recientes
+con sus diferencias; todas se conservan en la base de datos.
+
+**Documentos:** PDF, correos exportados como EML o MSG y fotos JPG/JPEG, PNG o WebP.
+Para adjuntar un correo, guárdalo desde tu cliente de correo y selecciona su archivo;
+no se necesita conectar ninguna cuenta de correo. Hasta 10 archivos por envío,
+20 MB por archivo y 50 MB en conjunto; las fotos tienen un máximo de 40 megapíxeles.
+Se comprueban extensión y contenido básico (las imágenes se verifican con Pillow).
+No se ejecutan ni previsualizan documentos. Cada adjunto se descarga por una ruta
+privada con comprobación de permisos; se conserva el nombre original para la descarga
+y se utiliza un nombre aleatorio en almacenamiento. Los archivos existentes se
+conservan al editar. No se ofrece borrado de adjuntos en esta versión.
+Un fallo al guardar los adjuntos revierte la operación y limpia los archivos escritos.
+
+**Fecha de revisión:** sirve para el vencimiento de un préstamo, una fecha prevista
+de restauración u otro seguimiento. Es independiente de la fecha del movimiento,
+puede ser futura y no puede preceder al movimiento. No altera la ubicación ni crea
+una devolución automáticamente. Los movimientos antiguos empiezan sin fecha de revisión.
+
+En **Inicio → Avisos de revisión de movimientos** aparecen las revisiones pendientes
+cuya fecha es anterior al día actual de Madrid, ordenadas por la más antigua. La fecha
+de hoy todavía no se considera vencida. Se muestran diez avisos y un enlace al listado
+completo filtrado. Los avisos se calculan cada vez que se abre la página, sin tareas
+programadas ni envíos de correo. No se ocultan por el mero hecho de registrar un
+movimiento posterior: cada revisión pendiente debe resolverse expresamente.
+
+En el detalle, **Marcar revisión como realizada** guarda quién la realizó y cuándo y
+retira el aviso de Inicio. En edición se puede desmarcar **Revisión realizada** para
+reabrirla. Cambiar la fecha de revisión también la vuelve a dejar pendiente; borrar
+la fecha elimina el seguimiento si se desmarca la revisión realizada. La documentación
+adjunta y el historial de cambios se conservan.
+
+La consulta de registros, adjuntos y avisos exige `view_obra` + `view_movimiento`.
+La edición, subida de adjuntos a registros existentes y revisión exigen además
+`change_obra` + `change_movimiento`. Los lectores pueden consultar avisos y descargar
+los adjuntos, pero no modificarlos ni completar revisiones. El script de arranque
+aplica también la migración `0005` y actualiza los permisos del grupo de gestión sin
+cambiar sus miembros. La migración añade campos y tablas conservando todos los datos.
+Las copias de seguridad deben seguir incluyendo **db.sqlite3 y media/**; esta última
+contiene ahora también los documentos de movimientos.
