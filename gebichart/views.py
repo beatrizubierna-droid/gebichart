@@ -69,11 +69,14 @@ class ObraListView(InventarioAccessMixin, ListView):
         return context
 
 
-class ObraDetailView(InventarioAccessMixin, DetailView):
+class ObraRecordView(InventarioAccessMixin, DetailView):
     model = Obra
-    template_name = 'gebichart/obra_detail.html'
     context_object_name = 'obra'
     queryset = Obra.objects.select_related('espacio__planta__edificio')
+
+
+class ObraDetailView(ObraRecordView):
+    template_name = 'gebichart/obra_detail.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
