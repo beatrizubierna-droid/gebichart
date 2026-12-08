@@ -3,6 +3,12 @@
 Aplicación Django 5.2 LTS para gestionar bienes culturales histórico-artísticos.
 Python 3.12 o posterior, SQLite local para desarrollo e identidad GEBICHART 3.0.
 
+## Manual de usuario
+
+Consulta el [manual de usuario actualizado](docs/manual_usuario.md) o descarga su
+[versión PDF](docs/manual_usuario.pdf). Incluye instrucciones de inventario, fotografías,
+ubicaciones, movimientos, documentos, avisos de revisión, impresión y permisos.
+
 ## Funciones disponibles
 
 - Acceso con usuarios y contraseñas locales, cierre de sesión protegido por CSRF.
@@ -120,7 +126,7 @@ búsqueda y filtros, paginación, escape de contenido, CSRF y recursos originale
 Los recursos se sirven directamente desde
 `GEBICHART_INTEGRACION_CODEX/marca_original/static/`, conservando sus bytes.
 El CSS propio está en `gebichart/static/gebichart/css/app.css`. Se utilizan Georgia,
-Segoe UI y Arial, sin fuentes propietarias. El manual se conserva intacto.
+Segoe UI y Arial, sin fuentes propietarias. El manual de imagen corporativa se conserva intacto.
 
 Las capturas de `docs/screenshots/inventario-*`, `ficha-*` y `formulario-*`
 contienen únicamente datos ficticios de revisión, que no se cargan en la base
