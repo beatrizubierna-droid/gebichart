@@ -1,0 +1,60 @@
+.print-obra {
+  max-width: 860px;
+}
+
+.print-obra-photos {
+  margin-top: 24px;
+}
+
+.print-obra-photos figure {
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+
+.print-obra-photos img {
+  display: block;
+  max-width: 100%;
+  max-height: 65mm;
+  margin-bottom: 4px;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  .print-obra {
+    max-width: none;
+  }
+
+  .print-obra .detail-grid {
+    display: block;
+  }
+
+  .print-obra .gch-card {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    margin-bottom: 14pt;
+  }
+
+  .print-obra h2 {
+    font-size: 13pt;
+    margin: 8pt 0 4pt;
+  }
+
+  .print-obra .record-fields > div {
+    padding: 4pt 0;
+    break-inside: avoid;
+  }
+
+  .print-obra-photos figure {
+    break-inside: avoid;
+  }
+
+  .print-obra .record-text {
+    orphans: 3;
+    widows: 3;
+  }
+}

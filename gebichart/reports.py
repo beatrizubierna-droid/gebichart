@@ -11,7 +11,7 @@ from django.views.generic import ListView
 
 from .catalogo import CATALOGO_READ, CatalogoListView
 from .models import Edificio, Obra, Ubicacion
-from .views import ObraListView
+from .views import ObraListView, ObraRecordView
 
 USER_READ = f'{get_user_model()._meta.app_label}.view_{get_user_model()._meta.model_name}'
 
@@ -92,6 +92,10 @@ class PrintContextMixin(PrivateListMixin):
                    'conservacion': dict(Obra.Conservacion.choices),
                    'activo': {'1': 'Activos', '0': 'Inactivos'}}
         return choices.get(key, {}).get(value, value)
+
+
+class ObraPrintView(PrivateListMixin, ObraRecordView):
+    template_name = 'gebichart/print_obra.html'
 
 
 class ObrasPrintView(PrintContextMixin, ObraListView):

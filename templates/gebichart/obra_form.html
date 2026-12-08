@@ -4,7 +4,11 @@
 <a class="back-link" href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'obra_list' %}{% endif %}">← {% if object %}Volver a la ficha{% else %}Volver al inventario{% endif %}</a>
 <p class="eyebrow">INVENTARIO / {% if object %}EDICIÓN{% else %}ALTA DE OBRA{% endif %}</p>
 <h1>{% if object %}Editar {{ object.codigo }}{% else %}Registrar una obra{% endif %}</h1>
-{% if object %}<p><a href="{{ object.get_absolute_url }}#galeria">Ver y gestionar las fotografías existentes</a></p>{% endif %}
+{% if object %}
+<p><a href="{{ object.get_absolute_url }}#galeria">Ver y gestionar las fotografías existentes</a></p>
+<a class="gch-button gch-button--secondary" href="{% url 'obra_print' object.pk %}" target="_blank" rel="noopener" aria-describedby="print-help">Imprimir / Guardar PDF</a>
+<p class="helptext" id="print-help">Abre la ficha guardada en otra pestaña.</p>
+{% endif %}
 <p class="intro">Los campos marcados con * son obligatorios. Puedes completar el resto más adelante.</p>
 <form method="post" enctype="multipart/form-data" class="gch-card obra-form">
   {% csrf_token %}

@@ -33,6 +33,7 @@ class InventarioTests(TestCase):
 
     def test_anonymous_cannot_read_or_modify_inventory(self):
         for url in [reverse('obra_list'), self.obra.get_absolute_url(),
+                    reverse('obra_print', args=[self.obra.pk]),
                     reverse('obra_create'), reverse('obra_update', args=[self.obra.pk])]:
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 302)
@@ -42,6 +43,7 @@ class InventarioTests(TestCase):
     def test_staff_without_model_permissions_is_denied(self):
         self.client.force_login(self.sin_acceso)
         for url in [reverse('obra_list'), self.obra.get_absolute_url(),
+                    reverse('obra_print', args=[self.obra.pk]),
                     reverse('obra_create'), reverse('obra_update', args=[self.obra.pk])]:
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 403)
@@ -63,6 +65,21 @@ class InventarioTests(TestCase):
         self.obra.refresh_from_db()
         self.assertEqual(self.obra.titulo, 'Paisaje de prueba')
         self.assertEqual(Obra.objects.count(), 1)
+
+    def test_printable_record_contains_saved_data_and_requires_only_read_access(self):
+        self.client.force_login(self.lector)
+        url = reverse('obra_print', args=[self.obra.pk])
+        self.assertContains(self.client.get(self.obra.get_absolute_url()), f'href="{url}"')
+        response = self.client.get(url)
+        self.assertContains(response, self.obra.titulo)
+        self.assertContains(response, self.obra.ubicacion)
+        self.assertNotContains(response, 'Editar ficha')
+        self.assertEqual(response.headers['Cache-Control'], 'private, no-store')
+        self.assertEqual(self.client.post(url).status_code, 405)
+
+        self.client.force_login(self.editor)
+        response = self.client.get(reverse('obra_update', args=[self.obra.pk]))
+        self.assertContains(response, f'href="{url}" target="_blank"')
 
     def test_editor_can_create_and_update_without_staff(self):
         self.client.force_login(self.editor)

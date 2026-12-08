@@ -16,6 +16,7 @@ urlpatterns = [
     path('inventario/imprimir/', reports.ObrasPrintView.as_view(), name='obras_print'),
     path('inventario/nueva/', views.ObraCreateView.as_view(), name='obra_create'),
     path('inventario/<int:pk>/', views.ObraDetailView.as_view(), name='obra_detail'),
+    path('inventario/<int:pk>/imprimir/', reports.ObraPrintView.as_view(), name='obra_print'),
     path('inventario/<int:pk>/editar/', views.ObraUpdateView.as_view(), name='obra_update'),
     path('inventario/<int:obra_pk>/imagenes/subir/', views.FotoUploadView.as_view(),
          name='foto_upload'),

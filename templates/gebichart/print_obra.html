@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ obra.codigo }} · {{ obra.titulo }} · GEBICHART{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'gebichart/css/print.css' %}">
+<link rel="stylesheet" href="{% static 'gebichart/css/print-obra.css' %}">
+<script src="{% static 'gebichart/js/print.js' %}" defer></script>
+{% endblock %}
+{% block layout %}
+<main id="contenido" class="print-report print-obra" tabindex="-1">
+  <nav class="report-toolbar" aria-label="Opciones de la ficha">
+    <a class="gch-button gch-button--secondary" href="{{ obra.get_absolute_url }}">Volver a la ficha</a>
+    <button class="gch-button gch-button--primary" type="button" data-print>Imprimir / Guardar PDF</button>
+  </nav>
+  <p class="report-note">Formato A4 vertical. Elige «Guardar como PDF» en el diálogo de impresión.</p>
+  <p class="eyebrow">FICHA DE OBRA / {{ obra.codigo }}</p>
+  <h1>{{ obra.titulo }}</h1>
+  <p>{{ obra.autoria|default:'Autoría no documentada' }}</p>
+  {% include 'gebichart/_obra_fields.html' %}
+  {% with fotos=obra.fotos.all %}
+  {% if fotos %}
+  <section class="print-obra-photos">
+    <h2>Galería de imágenes</h2>
+    {% for foto in fotos %}
+    <figure>
+      <img src="{{ foto.get_absolute_url }}" alt="">
+      <figcaption>{% if foto.descripcion %}{{ foto.descripcion }}{% else %}Fotografía {{ forloop.counter }}{% endif %}</figcaption>
+    </figure>
+    {% endfor %}
+  </section>
+  {% endif %}
+  {% endwith %}
+</main>
+{% endblock %}
